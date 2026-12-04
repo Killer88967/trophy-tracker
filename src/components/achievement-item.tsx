@@ -1,0 +1,46 @@
+import { bandFor, bands, type Achievement } from "@/lib/catalog";
+import RarityBar from "@/components/rarity-bar";
+
+// One achievement. Tapping it opens the guide.
+export default function AchievementItem({ achievement }: { achievement: Achievement }) {
+  const band = bands[bandFor(achievement.rarity)];
+
+  return (
+    <details id={achievement.id} className="group scroll-mt-32 border-b border-line last:border-b-0">
+      <summary className="grid cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-4 transition-colors hover:bg-mist sm:grid-cols-[auto_1fr_12rem_auto] sm:px-5">
+        <span className={`col-start-1 row-start-1 size-3 rounded-full ${band.color}`} title={band.label} />
+        <span className="col-start-2 row-start-1 min-w-0">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold">{achievement.name}</span>
+            {achievement.missable && (
+              <span className="rounded-full border border-alert px-2 text-xs font-medium text-alert">Missable</span>
+            )}
+          </span>
+          <span className="mt-0.5 block text-sm text-muted">{achievement.description}</span>
+        </span>
+        <span className="col-span-2 col-start-2 row-start-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
+          <RarityBar rarity={achievement.rarity} />
+        </span>
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          className="col-start-3 row-start-1 size-5 text-muted transition-transform group-open:rotate-180 sm:col-start-4"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+
+      <div className="px-4 pb-5 sm:pl-12">
+        <h3 className="text-sm font-semibold">How to unlock it</h3>
+        <ol className="mt-2 max-w-[68ch] list-decimal space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink/85 marker:text-muted">
+          {achievement.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </div>
+    </details>
+  );
+}

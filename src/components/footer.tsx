@@ -23,14 +23,14 @@ async function DynamicFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-border">
+    <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>
           © {year} {site.name}. Not affiliated with Valve, Sony or Microsoft.
         </p>
         <nav className="flex gap-4">
           {legal.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-white">
+            <Link key={l.href} href={l.href} className="hover:text-ink">
               {l.label}
             </Link>
           ))}

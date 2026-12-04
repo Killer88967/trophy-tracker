@@ -8,24 +8,9 @@ export const site = {
 };
 
 export const platforms = [
-  {
-    id: "steam",
-    name: "Steam",
-    label: "PC",
-    accent: "from-sky-50 to-blue-700",
-  },
-  {
-    id: "psn",
-    name: "PlayStation",
-    label: "PS5",
-    accent: "from-indigo-50 to-blue-900",
-  },
-  {
-    id: "xbox",
-    name: "Xbox",
-    label: "Series X|S",
-    accent: "from-green-50 to-emerald-800",
-  },
+  { id: "steam", name: "Steam" },
+  { id: "psn", name: "PlayStation" },
+  { id: "xbox", name: "Xbox" },
 ] as const;
 
 export type PlatformId = (typeof platforms)[number]["id"];
