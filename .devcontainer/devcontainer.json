@@ -1,5 +1,6 @@
 {
   "name": "Trophy Tracker",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
@@ -25,9 +26,12 @@
   "containerEnv": {
     "TT_PM": "pnpm"
   },
+  "remoteEnv": {
+    "SHELL": "/usr/bin/zsh"
+  },
   "forwardPorts": [3000],
   "portsAttributes": {
-    "3000": { "label": "web" },
+    "3000": { "label": "web" }
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "postStartCommand": "gh codespace ports visibility 3000:public -c $CODESPACE_NAME || true",
