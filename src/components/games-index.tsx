@@ -1,32 +1,35 @@
-import { achievementCount, gamesOn } from "@/lib/catalog";
+import { listGames } from "@/lib/data";
 import { getPlatform, type PlatformId } from "@/lib/site";
-import GameCard, { GameGrid } from "@/components/game-card";
+import GameCard, { GameGrid, plural } from "@/components/game-card";
+import EmptyState, { SyncHint } from "@/components/empty-state";
 
 // Shared by /games and /games/[platform]
-export default function GamesIndex({ platform }: { platform?: PlatformId }) {
-  const list = gamesOn(platform);
-  const title = platform ? `${getPlatform(platform)!.name} games` : "All games";
+export default async function GamesIndex({ platform }: { platform?: PlatformId }) {
+  const list = await listGames(platform);
+  const name = platform ? getPlatform(platform)!.name : undefined;
 
   return (
     <>
       <div className="mb-8 flex items-baseline gap-3">
-        <h1 className="wide text-3xl font-bold">{title}</h1>
-        <span className="text-muted">{list.length}</span>
+        <h1 className="wide text-3xl font-bold">{name ? `${name} games` : "All games"}</h1>
+        {list.length > 0 && <span className="text-muted">{list.length}</span>}
       </div>
-      <GameGrid>
-        {list.map((game) => (
-          <GameCard
-            key={game.slug}
-            game={game}
-            href={`/games/${platform ?? game.platforms[0]}/${game.slug}`}
-            detail={
-              platform
-                ? `${achievementCount(game)} achievements`
-                : game.platforms.map((p) => getPlatform(p)!.name).join(", ")
-            }
-          />
-        ))}
-      </GameGrid>
+
+      {list.length === 0 ? (
+        <EmptyState title={name ? `No ${name} games yet` : "No games yet"}>
+          {platform && platform !== "steam" ? `${name} support is coming soon.` : <SyncHint />}
+        </EmptyState>
+      ) : (
+        <GameGrid>
+          {list.map((game) => (
+            <GameCard
+              key={`${game.platform}-${game.slug}`}
+              game={game}
+              detail={platform ? plural(game.achievementCount, "achievement") : getPlatform(game.platform)!.name}
+            />
+          ))}
+        </GameGrid>
+      )}
     </>
   );
 }

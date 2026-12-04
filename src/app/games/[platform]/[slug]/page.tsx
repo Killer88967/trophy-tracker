@@ -2,26 +2,35 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { gameParams, getGame } from "@/lib/data";
+import { bandFor, bands, type Band } from "@/lib/rarity";
 import { getPlatform } from "@/lib/site";
-import { achievementCount, allAchievements, bandFor, bands, games, getGame, type Band } from "@/lib/catalog";
-import { Cover } from "@/components/game-card";
+import { Cover, plural } from "@/components/game-card";
 import AchievementItem from "@/components/achievement-item";
 import OpenFromHash from "@/components/open-from-hash";
 
 type Props = PageProps<"/games/[platform]/[slug]">;
 
-export function generateStaticParams() {
-  return games.flatMap((g) => g.platforms.map((platform) => ({ platform, slug: g.slug })));
+// cacheComponents needs at least one entry; an empty database gets a placeholder that 404s
+export async function generateStaticParams() {
+  const params = await gameParams();
+  return params.length > 0 ? params : [{ platform: "steam", slug: "__placeholder__" }];
+}
+
+async function load(params: Props["params"]) {
+  const { platform, slug } = await params;
+  const p = getPlatform(platform);
+  const game = p ? await getGame(p.id, slug) : null;
+  return p && game ? { p, game } : null;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { platform, slug } = await params;
-  const game = getGame(slug);
-  const p = getPlatform(platform);
-  if (!game || !p) return { title: "Game not found" };
+  const found = await load(params);
+  if (!found) return { title: "Game not found" };
+  const { p, game } = found;
   return {
     title: `${game.name} achievements on ${p.name}`,
-    description: `All ${achievementCount(game)} ${game.name} achievements on ${p.name}, with a guide for each one.`,
+    description: `All ${game.achievementCount} ${game.name} achievements on ${p.name}, with rarity and guides.`,
   };
 }
 
@@ -37,19 +46,16 @@ export default function GamePage({ params }: Props) {
 }
 
 async function GameContent({ params }: Pick<Props, "params">) {
-  const { platform, slug } = await params;
-  const game = getGame(slug);
-  const p = getPlatform(platform);
-  if (!game || !p || !game.platforms.includes(p.id)) notFound();
+  const found = await load(params);
+  if (!found) notFound();
+  const { p, game } = found;
 
-  const all = allAchievements(game);
+  const all = [...game.tracks.flatMap((t) => t.tiers), ...game.singles];
   const missable = all.filter((a) => a.missable).length;
-  const bandCounts = (Object.keys(bands) as Band[]).map((band) => ({
-    band,
-    count: all.filter((a) => bandFor(a.rarity) === band).length,
-  }));
-  const otherPlatforms = game.platforms.filter((id) => id !== p.id).map((id) => getPlatform(id)!);
-  const singles = [...game.singles].sort((a, b) => b.rarity - a.rarity);
+  const bandCounts = (Object.keys(bands) as Band[])
+    .map((band) => ({ band, count: all.filter((a) => a.rarity !== null && bandFor(a.rarity) === band).length }))
+    .filter((b) => b.count > 0);
+  const otherPlatforms = game.otherPlatforms.map((id) => getPlatform(id)!);
 
   return (
     <>
@@ -64,20 +70,22 @@ async function GameContent({ params }: Pick<Props, "params">) {
           </h1>
 
           <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
-            <Stat label="Achievements" value={all.length} />
-            <Stat label="Progress tracks" value={game.tracks.length} />
-            <Stat label="Missable" value={missable} />
+            <Stat label="Achievements" value={game.achievementCount} />
+            {game.tracks.length > 0 && <Stat label="Progress tracks" value={game.tracks.length} />}
+            {missable > 0 && <Stat label="Missable" value={missable} />}
           </dl>
 
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Achievements by rarity">
-            {bandCounts.map(({ band, count }) => (
-              <li key={band} className="flex items-center gap-2">
-                <span className={`size-2.5 rounded-full ${bands[band].color}`} />
-                {bands[band].label}
-                <span className="font-semibold tabular-nums">{count}</span>
-              </li>
-            ))}
-          </ul>
+          {bandCounts.length > 0 && (
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Achievements by rarity">
+              {bandCounts.map(({ band, count }) => (
+                <li key={band} className="flex items-center gap-2">
+                  <span className={`size-2.5 rounded-full ${bands[band].color}`} />
+                  {bands[band].label}
+                  <span className="font-semibold tabular-nums">{count}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
           {otherPlatforms.length > 0 && (
             <p className="mt-5 text-sm text-muted">
@@ -95,32 +103,39 @@ async function GameContent({ params }: Pick<Props, "params">) {
         </div>
       </header>
 
-      <section className="mt-14">
-        <h2 className="wide text-2xl font-bold">Progress tracks</h2>
-        <p className="mt-2 max-w-[60ch] text-muted">
-          Each track is one goal with three tiers. Everything you do counts toward all of them at once.
-        </p>
-        <div className="mt-6 space-y-6">
-          {game.tracks.map((track) => (
-            <div key={track.id} className="overflow-hidden rounded-xl border border-line bg-paper">
-              <h3 className="wide border-b border-line bg-mist/60 px-4 py-3 font-bold sm:px-5">{track.name}</h3>
-              {track.tiers.map((tier) => (
-                <AchievementItem key={tier.id} achievement={tier} />
-              ))}
-            </div>
-          ))}
-        </div>
-      </section>
+      {game.tracks.length > 0 && (
+        <section className="mt-14">
+          <h2 className="wide text-2xl font-bold">Progress tracks</h2>
+          <p className="mt-2 max-w-[60ch] text-muted">
+            Tiered achievements grouped into one goal. Everything you do counts toward every tier.
+          </p>
+          <div className="mt-6 space-y-6">
+            {game.tracks.map((track) => (
+              <div key={track.id} className="overflow-hidden rounded-xl border border-line bg-paper">
+                <div className="flex items-baseline gap-2 border-b border-line bg-mist/60 px-4 py-3 sm:px-5">
+                  <h3 className="wide font-bold">{track.name}</h3>
+                  <span className="text-sm text-muted">{plural(track.tiers.length, "tier")}</span>
+                </div>
+                {track.tiers.map((tier) => (
+                  <AchievementItem key={tier.id} achievement={tier} />
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <section className="mt-14">
-        <h2 className="wide text-2xl font-bold">Other achievements</h2>
-        <p className="mt-2 text-muted">Easiest first.</p>
-        <div className="mt-6 overflow-hidden rounded-xl border border-line bg-paper">
-          {singles.map((a) => (
-            <AchievementItem key={a.id} achievement={a} />
-          ))}
-        </div>
-      </section>
+      {game.singles.length > 0 && (
+        <section className="mt-14">
+          <h2 className="wide text-2xl font-bold">{game.tracks.length > 0 ? "Other achievements" : "Achievements"}</h2>
+          <p className="mt-2 text-muted">Easiest first.</p>
+          <div className="mt-6 overflow-hidden rounded-xl border border-line bg-paper">
+            {game.singles.map((a) => (
+              <AchievementItem key={a.id} achievement={a} />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

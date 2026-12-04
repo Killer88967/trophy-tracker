@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { achievementCount, games } from "@/lib/catalog";
-import GameCard, { GameGrid } from "@/components/game-card";
+import { searchGames } from "@/lib/data";
+import GameCard, { GameGrid, plural } from "@/components/game-card";
 import { GamesIndexSkeleton } from "@/components/games-index";
 
 export const metadata: Metadata = { title: "Search" };
@@ -19,7 +19,7 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 
 async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const { q } = await searchParams;
-  const query = typeof q === "string" ? q.trim() : "";
+  const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
 
   if (!query) {
     return (
@@ -29,7 +29,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
     );
   }
 
-  const results = games.filter((g) => g.name.toLowerCase().includes(query.toLowerCase()));
+  const results = await searchGames(query);
 
   if (results.length === 0) {
     return (
@@ -43,17 +43,14 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
     <>
       <div className="mb-8 flex items-baseline gap-3">
         <h1 className="wide text-3xl font-bold">“{query}”</h1>
-        <span className="text-muted">
-          {results.length} {results.length === 1 ? "game" : "games"}
-        </span>
+        <span className="text-muted">{plural(results.length, "game")}</span>
       </div>
       <GameGrid>
         {results.map((game) => (
           <GameCard
-            key={game.slug}
+            key={`${game.platform}-${game.slug}`}
             game={game}
-            href={`/games/${game.platforms[0]}/${game.slug}`}
-            detail={`${achievementCount(game)} achievements`}
+            detail={plural(game.achievementCount, "achievement")}
           />
         ))}
       </GameGrid>

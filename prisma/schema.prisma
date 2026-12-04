@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Values match the platform ids in src/lib/site.ts
+enum Platform {
+  steam
+  psn
+  xbox
+}
+
+model Game {
+  id           String        @id @default(cuid())
+  platform     Platform
+  externalId   String // Steam app id, PSN title id, Xbox title id
+  slug         String
+  name         String
+  coverUrl     String?
+  createdAt    DateTime      @default(now())
+  syncedAt     DateTime      @default(now())
+  achievements Achievement[]
+  tracks       Track[]
+
+  @@unique([platform, externalId])
+  @@unique([platform, slug])
+  @@index([slug])
+}
+
+// A tiered goal like "Defeat 10 / 100 / 1,000 enemies"
+model Track {
+  id           String        @id @default(cuid())
+  gameId       String
+  game         Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  key          String // normalized description, stable between syncs
+  name         String
+  // Set to true after fixing a track by hand: the sync will leave it alone
+  locked       Boolean       @default(false)
+  achievements Achievement[]
+
+  @@unique([gameId, key])
+}
+
+model Achievement {
+  id          String  @id @default(cuid())
+  gameId      String
+  game        Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  externalId  String // the platform's internal achievement name
+  name        String
+  description String?
+  iconUrl     String?
+  rarity      Float? // % of players who have it
+  hidden      Boolean @default(false)
+  missable    Boolean @default(false)
+  trackId     String?
+  track       Track?  @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  trackOrder  Int?
+  guide       Guide?
+
+  @@unique([gameId, externalId])
+  @@index([trackId])
+}
+
+model Guide {
+  id            String      @id @default(cuid())
+  achievementId String      @unique
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  steps         String[]
+  updatedAt     DateTime    @updatedAt
+}
