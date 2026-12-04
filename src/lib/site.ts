@@ -2,7 +2,8 @@ export const site = {
   name: "Trophy Tracker",
   description:
     "Track trophies and achievements across Steam, PlayStation and Xbox, with full guides for every unlock.",
-  url: "https://example.com",
+  url: "https://trophy-trackers.vercel.app",
+  email: "contact@example.com",
   updated: "December 4, 2026",
 };
 
