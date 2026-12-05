@@ -62,7 +62,7 @@ async function GameContent({ params }: Pick<Props, "params">) {
       <OpenFromHash />
 
       <header className="flex gap-5 sm:gap-8">
-        <Cover game={game} className="w-24 shrink-0 sm:w-36" />
+        <Cover game={game} sizes="(min-width: 640px) 144px, 96px" className="w-24 shrink-0 sm:w-36" />
         <div className="min-w-0 pt-1">
           <p className="text-sm text-muted">{p.name}</p>
           <h1 className="wide mt-1 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">

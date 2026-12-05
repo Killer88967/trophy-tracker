@@ -12,11 +12,22 @@ export function slugify(text: string) {
     .replace(/^-|-$/g, "");
 }
 
-export type SyncResult = { name: string; slug: string; achievements: number; tracks: number; removed: number };
+export type SyncResult = {
+  name: string;
+  slug: string;
+  achievements: number;
+  tracks: number;
+  removed: number;
+  hasCover: boolean;
+};
 
 // Upserts one Steam game, its achievements and auto-detected tracks.
 // Guides, missable flags and locked tracks are never overwritten.
-export async function saveSteamGame(prisma: PrismaClient, steam: SteamGame): Promise<SyncResult> {
+export async function saveSteamGame(
+  prisma: PrismaClient,
+  steam: SteamGame,
+  extra: { coverUrl?: string | null } = {},
+): Promise<SyncResult> {
   return prisma.$transaction(
     async (tx) => {
       const existing = await tx.game.findUnique({
@@ -32,8 +43,9 @@ export async function saveSteamGame(prisma: PrismaClient, steam: SteamGame): Pro
 
       const game = await tx.game.upsert({
         where: { platform_externalId: { platform: "steam", externalId: steam.appId } },
-        create: { platform: "steam", externalId: steam.appId, slug, name: steam.name },
-        update: { name: steam.name, syncedAt: new Date() },
+        create: { platform: "steam", externalId: steam.appId, slug, name: steam.name, coverUrl: extra.coverUrl ?? null },
+        // Only replace the cover when a new one was found
+        update: { name: steam.name, syncedAt: new Date(), ...(extra.coverUrl ? { coverUrl: extra.coverUrl } : {}) },
       });
 
       for (const a of steam.achievements) {
@@ -85,6 +97,7 @@ export async function saveSteamGame(prisma: PrismaClient, steam: SteamGame): Pro
         achievements: steam.achievements.length,
         tracks: detected.length,
         removed,
+        hasCover: Boolean(game.coverUrl),
       };
     },
     { timeout: 120_000, maxWait: 10_000 },

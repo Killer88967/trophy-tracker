@@ -5,8 +5,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    // Achievement icons from Steam
+    // Achievement icons from Steam, covers from IGDB
     remotePatterns: [
+      { protocol: "https", hostname: "images.igdb.com" },
       { protocol: "https", hostname: "**.steamstatic.com" },
       { protocol: "https", hostname: "steamcdn-a.akamaihd.net" },
     ],

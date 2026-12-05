@@ -3,6 +3,7 @@
 import "dotenv/config";
 import { prisma } from "@/lib/db";
 import { fetchSteamGame } from "@/lib/steam";
+import { findSteamCover, igdbConfigured } from "@/lib/igdb";
 import { saveSteamGame } from "@/lib/sync";
 
 const appIds = process.argv.slice(2);
@@ -17,15 +18,24 @@ if (!key) {
   process.exit(1);
 }
 
+if (!igdbConfigured()) {
+  console.log("Covers skipped: add TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET to .env to fetch them from IGDB.\n");
+}
+
 let failed = 0;
 
 for (const appId of appIds) {
   try {
     const game = await fetchSteamGame(appId, key);
-    const result = await saveSteamGame(prisma, game);
+    const coverUrl = await findSteamCover(appId).catch((error) => {
+      console.warn(`  Cover for ${appId}: ${error instanceof Error ? error.message : error}`);
+      return null;
+    });
+    const result = await saveSteamGame(prisma, game, { coverUrl });
     console.log(
       `✓ ${result.name} (${appId}): ${result.achievements} achievements, ${result.tracks} tracks` +
         (result.removed ? `, ${result.removed} removed` : "") +
+        (igdbConfigured() && !result.hasCover ? ", no cover on IGDB" : "") +
         `  ->  /games/steam/${result.slug}`,
     );
   } catch (error) {
