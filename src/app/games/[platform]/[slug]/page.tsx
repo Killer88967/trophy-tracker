@@ -53,7 +53,10 @@ async function GameContent({ params }: Pick<Props, "params">) {
   const all = [...game.tracks.flatMap((t) => t.tiers), ...game.singles];
   const missable = all.filter((a) => a.missable).length;
   const bandCounts = (Object.keys(bands) as Band[])
-    .map((band) => ({ band, count: all.filter((a) => a.rarity !== null && bandFor(a.rarity) === band).length }))
+    .map((band) => ({
+      band,
+      count: all.filter((a) => a.rarity !== null && bandFor(a.rarity) === band).length,
+    }))
     .filter((b) => b.count > 0);
   const otherPlatforms = game.otherPlatforms.map((id) => getPlatform(id)!);
 
@@ -62,7 +65,11 @@ async function GameContent({ params }: Pick<Props, "params">) {
       <OpenFromHash />
 
       <header className="flex gap-5 sm:gap-8">
-        <Cover game={game} sizes="(min-width: 640px) 144px, 96px" className="w-24 shrink-0 sm:w-36" />
+        <Cover
+          game={game}
+          sizes="(min-width: 640px) 144px, 96px"
+          className="w-24 shrink-0 sm:w-36"
+        />
         <div className="min-w-0 pt-1">
           <p className="text-sm text-muted">{p.name}</p>
           <h1 className="wide mt-1 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">
@@ -76,7 +83,10 @@ async function GameContent({ params }: Pick<Props, "params">) {
           </dl>
 
           {bandCounts.length > 0 && (
-            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="Achievements by rarity">
+            <ul
+              className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm"
+              aria-label="Achievements by rarity"
+            >
               {bandCounts.map(({ band, count }) => (
                 <li key={band} className="flex items-center gap-2">
                   <span className={`size-2.5 rounded-full ${bands[band].color}`} />
@@ -93,7 +103,10 @@ async function GameContent({ params }: Pick<Props, "params">) {
               {otherPlatforms.map((o, i) => (
                 <span key={o.id}>
                   {i > 0 && (i === otherPlatforms.length - 1 ? " and " : ", ")}
-                  <Link href={`/games/${o.id}/${game.slug}`} className="font-medium text-ink underline underline-offset-2">
+                  <Link
+                    href={`/games/${o.id}/${game.slug}`}
+                    className="font-medium text-ink underline underline-offset-2"
+                  >
                     {o.name}
                   </Link>
                 </span>
@@ -111,7 +124,10 @@ async function GameContent({ params }: Pick<Props, "params">) {
           </p>
           <div className="mt-6 space-y-6">
             {game.tracks.map((track) => (
-              <div key={track.id} className="overflow-hidden rounded-xl border border-line bg-paper">
+              <div
+                key={track.id}
+                className="overflow-hidden rounded-xl border border-line bg-paper"
+              >
                 <div className="flex items-baseline gap-2 border-b border-line bg-mist/60 px-4 py-3 sm:px-5">
                   <h3 className="wide font-bold">{track.name}</h3>
                   <span className="text-sm text-muted">{plural(track.tiers.length, "tier")}</span>
@@ -127,7 +143,9 @@ async function GameContent({ params }: Pick<Props, "params">) {
 
       {game.singles.length > 0 && (
         <section className="mt-14">
-          <h2 className="wide text-2xl font-bold">{game.tracks.length > 0 ? "Other achievements" : "Achievements"}</h2>
+          <h2 className="wide text-2xl font-bold">
+            {game.tracks.length > 0 ? "Other achievements" : "Achievements"}
+          </h2>
           <p className="mt-2 text-muted">Easiest first.</p>
           <div className="mt-6 overflow-hidden rounded-xl border border-line bg-paper">
             {game.singles.map((a) => (

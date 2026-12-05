@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.igdb.com" },
       { protocol: "https", hostname: "**.steamstatic.com" },
       { protocol: "https", hostname: "steamcdn-a.akamaihd.net" },
+      { protocol: "https", hostname: "image.api.playstation.com" },
+      { protocol: "https", hostname: "psnobj.prod.dl.playstation.net" },
     ],
   },
   turbopack: {

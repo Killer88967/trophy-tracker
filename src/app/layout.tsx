@@ -17,11 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={archivo.variable}>
       <body className="flex min-h-dvh flex-col font-sans">

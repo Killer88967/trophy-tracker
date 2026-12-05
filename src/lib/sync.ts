@@ -1,11 +1,20 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import type { SteamGame } from "./steam";
+import type { PlatformId } from "./site";
+import type { SteamAchievement } from "./steam";
 import { detectTracks } from "./tracks";
+
+// What every platform's fetcher returns
+export type SourceGame = {
+  externalId: string;
+  name: string;
+  achievements: SteamAchievement[];
+};
 
 export function slugify(text: string) {
   return text
+    .replace(/[™®©]/g, "")
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
@@ -21,34 +30,44 @@ export type SyncResult = {
   hasCover: boolean;
 };
 
-// Upserts one Steam game, its achievements and auto-detected tracks.
+// Upserts one game, its achievements and auto-detected tracks.
 // Guides, missable flags and locked tracks are never overwritten.
-export async function saveSteamGame(
+export async function saveGame(
   prisma: PrismaClient,
-  steam: SteamGame,
+  platform: PlatformId,
+  source: SourceGame,
   extra: { coverUrl?: string | null } = {},
 ): Promise<SyncResult> {
   return prisma.$transaction(
     async (tx) => {
-      const existing = await tx.game.findUnique({
-        where: { platform_externalId: { platform: "steam", externalId: steam.appId } },
-      });
+      const key = { platform_externalId: { platform, externalId: source.externalId } };
+      const existing = await tx.game.findUnique({ where: key });
 
       // Keep an existing slug so links don't break; otherwise avoid clashing with another game
-      let slug = existing?.slug ?? slugify(steam.name);
+      let slug = existing?.slug ?? slugify(source.name);
       if (!existing) {
-        const clash = await tx.game.findUnique({ where: { platform_slug: { platform: "steam", slug } } });
-        if (clash) slug = `${slug}-${steam.appId}`;
+        const clash = await tx.game.findUnique({ where: { platform_slug: { platform, slug } } });
+        if (clash) slug = `${slug}-${source.externalId.toLowerCase()}`;
+      }
+
+      // No cover of its own? Borrow one from the same game on another platform
+      let coverUrl = extra.coverUrl ?? null;
+      if (!coverUrl && !existing?.coverUrl) {
+        const sibling = await tx.game.findFirst({
+          where: { slug, platform: { not: platform }, coverUrl: { not: null } },
+          select: { coverUrl: true },
+        });
+        coverUrl = sibling?.coverUrl ?? null;
       }
 
       const game = await tx.game.upsert({
-        where: { platform_externalId: { platform: "steam", externalId: steam.appId } },
-        create: { platform: "steam", externalId: steam.appId, slug, name: steam.name, coverUrl: extra.coverUrl ?? null },
+        where: key,
+        create: { platform, externalId: source.externalId, slug, name: source.name, coverUrl },
         // Only replace the cover when a new one was found
-        update: { name: steam.name, syncedAt: new Date(), ...(extra.coverUrl ? { coverUrl: extra.coverUrl } : {}) },
+        update: { name: source.name, syncedAt: new Date(), ...(coverUrl ? { coverUrl } : {}) },
       });
 
-      for (const a of steam.achievements) {
+      for (const a of source.achievements) {
         const data = {
           name: a.name,
           description: a.description,
@@ -64,7 +83,10 @@ export async function saveSteamGame(
       }
 
       const { count: removed } = await tx.achievement.deleteMany({
-        where: { gameId: game.id, externalId: { notIn: steam.achievements.map((a) => a.externalId) } },
+        where: {
+          gameId: game.id,
+          externalId: { notIn: source.achievements.map((a) => a.externalId) },
+        },
       });
 
       // Rebuild auto-detected tracks. Achievements in locked tracks are left as they are.
@@ -77,11 +99,13 @@ export async function saveSteamGame(
       await tx.track.deleteMany({ where: { gameId: game.id, locked: false } });
 
       const detected = detectTracks(
-        steam.achievements.filter((a) => !lockedIds.has(a.externalId)),
+        source.achievements.filter((a) => !lockedIds.has(a.externalId)),
       );
 
       for (const t of detected) {
-        const track = await tx.track.create({ data: { gameId: game.id, key: t.key, name: t.name } });
+        const track = await tx.track.create({
+          data: { gameId: game.id, key: t.key, name: t.name },
+        });
         // Sequential: queries in one transaction share a single connection
         for (const [i, externalId] of t.members.entries()) {
           await tx.achievement.update({
@@ -94,7 +118,7 @@ export async function saveSteamGame(
       return {
         name: game.name,
         slug: game.slug,
-        achievements: steam.achievements.length,
+        achievements: source.achievements.length,
         tracks: detected.length,
         removed,
         hasCover: Boolean(game.coverUrl),

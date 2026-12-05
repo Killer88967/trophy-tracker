@@ -40,20 +40,26 @@ export type SteamGame = {
 
 async function getJson<T>(url: string, what: string): Promise<T> {
   const res = await fetch(url, { headers: { accept: "application/json" } });
-  if (res.status === 403) throw new Error(`${what}: Steam refused the request. Check STEAM_API_KEY.`);
+  if (res.status === 403)
+    throw new Error(`${what}: Steam refused the request. Check STEAM_API_KEY.`);
   if (!res.ok) throw new Error(`${what}: Steam returned ${res.status}.`);
   return res.json() as Promise<T>;
 }
 
 export async function fetchSteamGame(appId: string, key: string): Promise<SteamGame> {
   const [schema, percents, store] = await Promise.all([
-    getJson<SchemaResponse>(`${STATS}/GetSchemaForGame/v2/?key=${key}&appid=${appId}&l=english`, "Achievement list"),
-    getJson<PercentResponse>(`${STATS}/GetGlobalAchievementPercentagesForApp/v2/?gameid=${appId}`, "Unlock percentages").catch(
-      () => ({}) as PercentResponse,
+    getJson<SchemaResponse>(
+      `${STATS}/GetSchemaForGame/v2/?key=${key}&appid=${appId}&l=english`,
+      "Achievement list",
     ),
-    getJson<StoreResponse>(`https://store.steampowered.com/api/appdetails?appids=${appId}&filters=basic`, "Store page").catch(
-      () => ({}) as StoreResponse,
-    ),
+    getJson<PercentResponse>(
+      `${STATS}/GetGlobalAchievementPercentagesForApp/v2/?gameid=${appId}`,
+      "Unlock percentages",
+    ).catch(() => ({}) as PercentResponse),
+    getJson<StoreResponse>(
+      `https://store.steampowered.com/api/appdetails?appids=${appId}&filters=basic`,
+      "Store page",
+    ).catch(() => ({}) as StoreResponse),
   ]);
 
   return parseSteamGame(appId, schema, percents, store);
@@ -67,7 +73,8 @@ export function parseSteamGame(
   store: StoreResponse,
 ): SteamGame {
   const list = schema.game?.availableGameStats?.achievements ?? [];
-  if (list.length === 0) throw new Error(`App ${appId} has no achievements, or the app id is wrong.`);
+  if (list.length === 0)
+    throw new Error(`App ${appId} has no achievements, or the app id is wrong.`);
 
   const rarity = new Map<string, number>();
   for (const p of percents.achievementpercentages?.achievements ?? []) {

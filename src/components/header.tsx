@@ -8,7 +8,11 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-mist/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${site.name} home`}>
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2.5"
+          aria-label={`${site.name} home`}
+        >
           <span className="wide grid size-8 place-items-center rounded-md bg-ink text-xs font-bold text-paper">
             TT
           </span>

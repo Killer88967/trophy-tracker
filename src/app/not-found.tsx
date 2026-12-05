@@ -6,8 +6,8 @@ export default function NotFound() {
       <p className="wide text-7xl font-bold text-line sm:text-9xl">404</p>
       <h1 className="wide mt-6 text-3xl font-bold">This page doesn’t exist</h1>
       <p className="mt-3 max-w-[50ch] text-muted">
-        The link may be broken, or the game isn’t on that platform. Search for it in the bar above, or
-        go back to the home page.
+        The link may be broken, or the game isn’t on that platform. Search for it in the bar above,
+        or go back to the home page.
       </p>
       <Link
         href="/"

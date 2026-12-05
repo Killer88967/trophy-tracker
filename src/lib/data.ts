@@ -1,7 +1,14 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "./db";
 import type { PlatformId } from "./site";
-import type { AchievementView, FeaturedTrack, GameDetail, GameSummary, HardUnlock, TrackView } from "./types";
+import type {
+  AchievementView,
+  FeaturedTrack,
+  GameDetail,
+  GameSummary,
+  HardUnlock,
+  TrackView,
+} from "./types";
 
 /*
  * Every database read the pages make. Each one is cached ("use cache") so pages
@@ -91,7 +98,11 @@ export async function recentGames(limit: number): Promise<GameSummary[]> {
   cacheLife("hours");
   cacheTag("games");
 
-  const rows = await prisma.game.findMany({ select: summarySelect, orderBy: { createdAt: "desc" }, take: limit });
+  const rows = await prisma.game.findMany({
+    select: summarySelect,
+    orderBy: { createdAt: "desc" },
+    take: limit,
+  });
   return rows.map(toSummary);
 }
 
@@ -174,12 +185,18 @@ export async function featuredTrack(): Promise<FeaturedTrack | null> {
     take: 20,
   });
 
-  const pick = tracks.find((t) => t.achievements.length >= 3) ?? tracks.find((t) => t.achievements.length >= 2);
+  const pick =
+    tracks.find((t) => t.achievements.length >= 3) ??
+    tracks.find((t) => t.achievements.length >= 2);
   if (!pick) return null;
 
   return {
     game: toSummary(pick.game),
-    track: { id: pick.id, name: pick.name, tiers: pick.achievements.slice(0, 3).map(toAchievement) },
+    track: {
+      id: pick.id,
+      name: pick.name,
+      tiers: pick.achievements.slice(0, 3).map(toAchievement),
+    },
   };
 }
 

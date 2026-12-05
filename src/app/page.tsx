@@ -7,7 +7,11 @@ import RarityBar from "@/components/rarity-bar";
 import EmptyState, { SyncHint } from "@/components/empty-state";
 
 export default async function Home() {
-  const [featured, recent, hardest] = await Promise.all([featuredTrack(), recentGames(6), hardestUnlocks(6)]);
+  const [featured, recent, hardest] = await Promise.all([
+    featuredTrack(),
+    recentGames(6),
+    hardestUnlocks(6),
+  ]);
 
   return (
     <>
@@ -20,8 +24,8 @@ export default async function Home() {
               Every achievement, and exactly how to get it.
             </h1>
             <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted">
-              Pick a game on Steam, PlayStation or Xbox to see its full list. Tiered achievements are
-              grouped into one track, and every unlock opens a step-by-step guide.
+              Pick a game on Steam, PlayStation or Xbox to see its full list. Tiered achievements
+              are grouped into one track, and every unlock opens a step-by-step guide.
             </p>
           </div>
           {featured && <TrackSpecimen featured={featured} />}
@@ -85,7 +89,11 @@ export default async function Home() {
   );
 }
 
-function TrackSpecimen({ featured: { game, track } }: { featured: NonNullable<Awaited<ReturnType<typeof featuredTrack>>> }) {
+function TrackSpecimen({
+  featured: { game, track },
+}: {
+  featured: NonNullable<Awaited<ReturnType<typeof featuredTrack>>>;
+}) {
   const platform = getPlatform(game.platform)!;
 
   return (

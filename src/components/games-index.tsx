@@ -17,7 +17,7 @@ export default async function GamesIndex({ platform }: { platform?: PlatformId }
 
       {list.length === 0 ? (
         <EmptyState title={name ? `No ${name} games yet` : "No games yet"}>
-          {platform && platform !== "steam" ? `${name} support is coming soon.` : <SyncHint />}
+          {platform === "xbox" ? "Xbox support is coming soon." : <SyncHint platform={platform} />}
         </EmptyState>
       ) : (
         <GameGrid>
@@ -25,7 +25,11 @@ export default async function GamesIndex({ platform }: { platform?: PlatformId }
             <GameCard
               key={`${game.platform}-${game.slug}`}
               game={game}
-              detail={platform ? plural(game.achievementCount, "achievement") : getPlatform(game.platform)!.name}
+              detail={
+                platform
+                  ? plural(game.achievementCount, "achievement")
+                  : getPlatform(game.platform)!.name
+              }
             />
           ))}
         </GameGrid>

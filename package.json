@@ -8,17 +8,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "format": "prettier --write .",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "sync:steam": "tsx scripts/sync-steam.ts"
+    "sync:steam": "tsx scripts/sync-steam.ts",
+    "sync:psn": "tsx scripts/sync-psn.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "dotenv": "^18.0.10",
     "next": "16.5.0",
+    "psn-api": "^2.18.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
