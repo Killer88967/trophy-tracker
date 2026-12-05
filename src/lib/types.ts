@@ -29,6 +29,7 @@ export type TrackView = {
 };
 
 export type GameDetail = GameSummary & {
+  externalId: string;
   tracks: TrackView[];
   singles: AchievementView[];
   otherPlatforms: PlatformId[];

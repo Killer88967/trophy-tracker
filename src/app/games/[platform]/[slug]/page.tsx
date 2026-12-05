@@ -59,6 +59,7 @@ async function GameContent({ params }: Pick<Props, "params">) {
     }))
     .filter((b) => b.count > 0);
   const otherPlatforms = game.otherPlatforms.map((id) => getPlatform(id)!);
+  const searchContext = `${game.name} ${p.id === "psn" ? "trophy" : "achievement"}`;
 
   return (
     <>
@@ -97,6 +98,19 @@ async function GameContent({ params }: Pick<Props, "params">) {
             </ul>
           )}
 
+          {p.id === "steam" && (
+            <p className="mt-5 text-sm">
+              <a
+                href={`https://steamcommunity.com/app/${game.externalId}/guides/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink underline underline-offset-2"
+              >
+                Steam Community guides
+              </a>
+            </p>
+          )}
+
           {otherPlatforms.length > 0 && (
             <p className="mt-5 text-sm text-muted">
               Also on{" "}
@@ -133,7 +147,7 @@ async function GameContent({ params }: Pick<Props, "params">) {
                   <span className="text-sm text-muted">{plural(track.tiers.length, "tier")}</span>
                 </div>
                 {track.tiers.map((tier) => (
-                  <AchievementItem key={tier.id} achievement={tier} />
+                  <AchievementItem key={tier.id} achievement={tier} searchContext={searchContext} />
                 ))}
               </div>
             ))}
@@ -149,7 +163,7 @@ async function GameContent({ params }: Pick<Props, "params">) {
           <p className="mt-2 text-muted">Easiest first.</p>
           <div className="mt-6 overflow-hidden rounded-xl border border-line bg-paper">
             {game.singles.map((a) => (
-              <AchievementItem key={a.id} achievement={a} />
+              <AchievementItem key={a.id} achievement={a} searchContext={searchContext} />
             ))}
           </div>
         </section>

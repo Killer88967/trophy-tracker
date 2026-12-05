@@ -95,12 +95,21 @@ export async function saveGame(
         select: { externalId: true },
       });
       const lockedIds = new Set(locked.map((a) => a.externalId));
+      const lockedKeys = new Set(
+        (
+          await tx.track.findMany({
+            where: { gameId: game.id, locked: true },
+            select: { key: true },
+          })
+        ).map((t) => t.key),
+      );
 
       await tx.track.deleteMany({ where: { gameId: game.id, locked: false } });
 
+      // Skip tracks you've edited or disbanded: their keys belong to locked tracks
       const detected = detectTracks(
         source.achievements.filter((a) => !lockedIds.has(a.externalId)),
-      );
+      ).filter((t) => !lockedKeys.has(t.key));
 
       for (const t of detected) {
         const track = await tx.track.create({

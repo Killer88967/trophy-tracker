@@ -4,7 +4,16 @@ import type { AchievementView } from "@/lib/types";
 import RarityBar from "@/components/rarity-bar";
 
 // One achievement. Tapping it opens the guide.
-export default function AchievementItem({ achievement }: { achievement: AchievementView }) {
+type Props = {
+  achievement: AchievementView;
+  // e.g. "Elden Ring achievement" or "Helldivers 2 trophy", for the YouTube search
+  searchContext: string;
+};
+
+export default function AchievementItem({ achievement, searchContext }: Props) {
+  const videoSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    `${searchContext} ${achievement.name} guide`,
+  )}`;
   const band = achievement.rarity === null ? null : bands[bandFor(achievement.rarity)];
 
   return (
@@ -75,6 +84,14 @@ export default function AchievementItem({ achievement }: { achievement: Achievem
               : "No guide for this one yet."}
           </p>
         )}
+        <a
+          href={videoSearch}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-block text-sm font-medium text-ink underline underline-offset-2"
+        >
+          Find a video guide on YouTube
+        </a>
       </div>
     </details>
   );

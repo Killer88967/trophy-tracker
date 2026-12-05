@@ -129,7 +129,10 @@ export async function getGame(platform: PlatformId, slug: string): Promise<GameD
     where: { platform_slug: { platform, slug } },
     select: {
       ...summarySelect,
+      externalId: true,
       tracks: {
+        // Disbanded tracks have no members; they only exist so the sync doesn't recreate them
+        where: { achievements: { some: {} } },
         orderBy: { name: "asc" },
         select: {
           id: true,
@@ -160,6 +163,7 @@ export async function getGame(platform: PlatformId, slug: string): Promise<GameD
 
   return {
     ...toSummary(game),
+    externalId: game.externalId,
     achievementCount: game._count.achievements,
     tracks,
     singles: game.achievements.map(toAchievement),
@@ -174,7 +178,7 @@ export async function featuredTrack(): Promise<FeaturedTrack | null> {
   cacheTag("games");
 
   const tracks = await prisma.track.findMany({
-    where: { achievements: { none: { rarity: null } } },
+    where: { achievements: { some: {}, none: { rarity: null } } },
     select: {
       id: true,
       name: true,
