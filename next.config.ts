@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "psnobj.prod.dl.playstation.net" },
     ],
   },
+  ...(process.env.NODE_ENV === "development" && {
+    experimental: {
+      serverActions: {
+        allowedOrigins: ["localhost:3000", "*.app.github.dev"],
+      },
+    },
+  }),
   turbopack: {
     rules: {
       "*.css": {
