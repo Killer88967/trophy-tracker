@@ -30,17 +30,26 @@ export async function listPsnTitles(auth: AuthorizationPayload) {
 }
 
 export async function fetchPsnGame(auth: AuthorizationPayload, id: string): Promise<SourceGame> {
+  // PSN answers unknown ids with an error body instead of failing, so check for a title name
+  const loadGroups = (npServiceName: Service) =>
+    getTitleTrophyGroups(auth, id, { npServiceName })
+      .then((g) => (g?.trophyTitleName ? g : null))
+      .catch(() => null);
+
   // PS5 trophy lists use "trophy2", PS4/PS3/Vita use "trophy". Try PS5 first.
   let service: Service = "trophy2";
-  let groups = await getTitleTrophyGroups(auth, id, { npServiceName: service }).catch(() => null);
+  let groups = await loadGroups(service);
   if (!groups) {
     service = "trophy";
-    groups = await getTitleTrophyGroups(auth, id, { npServiceName: service }).catch(() => null);
+    groups = await loadGroups(service);
   }
   if (!groups)
     throw new Error(`No trophy list found for ${id}. Check the id with: pnpm sync:psn --list`);
 
   const { trophies } = await getTitleTrophies(auth, id, "all", { npServiceName: service });
+
+  if (!Array.isArray(trophies))
+    throw new Error(`PSN didn't return trophies for ${id}. Try again in a moment.`);
 
   // Earned rates only come back for games this account has played; otherwise rarity stays empty
   const earned = await getUserTrophiesEarnedForTitle(auth, "me", id, "all", {
